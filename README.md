@@ -140,8 +140,10 @@ Copy `.env.example` to `.env`. It lists every setting: `PORT` (default 8080), `L
   Commits, then the baseline hygiene check, `make verify`, a smoke job that runs `make up`
   and `make smoke`, and the image build. On `main` the image is pushed to GHCR by digest.
 - **Guards:** `unsafe` is forbidden in the workspace; `unwrap` and `expect` are denied
-  outside tests; `cargo deny` checks advisories, licences and sources; Dependabot covers
-  Cargo, Docker, Compose and Actions.
+  outside tests; `cargo deny` checks advisories, licences and sources; CodeQL scans the Rust
+  code and the workflows; every action is pinned to a commit SHA; Dependabot covers Cargo,
+  Docker, Compose and Actions with a 7-day cooldown (security fixes are not delayed).
+- **Security reports:** see [SECURITY.md](SECURITY.md).
 - **Planned:** property tests for windows and rules (`proptest`), Testcontainers Kafka tests
   for restore and exactly-once, and a replay test that must produce identical output.
 

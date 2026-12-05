@@ -25,10 +25,11 @@ This file came from the `ci-baseline` kit. Edit it to describe this project.
    and the files it will touch, and a person agrees.
 2. **The agent writes the change and its tests,** and runs `make verify`. The failing test
    before the fix is the best evidence the test is real.
-3. **Review by specialist agents,** one area each, not one agent for everything. With the ECC
-   plugin, `personal-web-app` used `typescript-reviewer`, `java-reviewer`, `database-reviewer`,
-   `security-reviewer`, `silent-failure-hunter` and `a11y-architect`, plus `harness-audit`
-   for the agent setup itself.
+3. **Review by specialist agents,** one area each, not one agent for everything: for
+   example the languages in use, the database, security, swallowed errors and accessibility,
+   plus a review of the agent setup itself. Here, with the ECC plugin: `rust-reviewer`,
+   `security-reviewer`, `silent-failure-hunter`, `performance-optimizer`, and `a11y-architect`
+   once the console exists.
 4. **A person checks every finding against the code** before it is acted on. Agents report
    mistakes in the same confident tone as real bugs, so each finding is reproduced or traced.
    Findings that don't hold up are dropped, not "fixed".
