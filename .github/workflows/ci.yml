@@ -1,0 +1,116 @@
+# CI/CD baseline. See docs/CI_CD.md for why each stage exists.
+#
+#   pull request:  title → baseline check → verify → build (no push)
+#   push to main:  baseline check → verify → build & push once
+#
+# No staging or production deploy in v1: docs/decisions/0003-defer-deployment-to-phase-2.md.
+# The kit's staging and production jobs come back in phase 2, unchanged, once there is a
+# target platform and authentication. Until then `make smoke` runs against `make up`.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A newer commit on a PR replaces the older run. On main, runs queue instead: cancelling
+# a deploy halfway leaves an environment in a state nobody chose.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The squash commit takes its subject from the PR title, so the title is the commit.
+  title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # The title is user input: pass it through the environment, never into the script.
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | node .ci-baseline/bin/ci-baseline.mjs lint-commit --title
+
+  baseline:
+    name: Baseline check
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: node .ci-baseline/bin/ci-baseline.mjs check .
+
+  # The commit stage: fast, and the same command a person runs before pushing.
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # rustup installs the toolchain pinned in rust-toolchain.toml on first use.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-llvm-cov
+      - run: make verify
+
+  # The day-one smoke test: the built image starts and /health answers.
+  smoke:
+    name: Smoke (local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: make up
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+      - run: make smoke
+      - if: failure()
+        run: docker compose logs --no-color
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+
+  build:
+    name: Build image
+    needs: [baseline, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          make build IMAGE="$image"
+      # Only main publishes. A PR proves the image builds and stops there.
+      - name: Push
+        id: push
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          # Deploy by digest: a tag can be moved, a digest cannot.
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+          echo "Published $digest" >> "$GITHUB_STEP_SUMMARY"
