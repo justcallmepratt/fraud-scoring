@@ -1,0 +1,6 @@
+# Rust has no LTS line. Pinned per docs/decisions/0001-rust-stream-runtime.md:
+# bump every second stable release, in its own PR.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"
