@@ -1,37 +1,80 @@
-# Weekly, grouped updates: one PR per ecosystem for patch and minor versions, so updates
-# arrive in small batches instead of a backlog. Add your app's ecosystem (npm, maven,
-# pip, gomod, ...) as another entry.
+# Weekly dependency updates with a cooldown, so a release is not proposed the day it is
+# published (ci-baseline 0.2.0 supply-chain rules).
+#
+# - cooldown applies to version updates only. Security updates are never delayed.
+# - Minor and patch version updates arrive as one PR per ecosystem; a major update is its
+#   own PR, for a person to read.
+# - Security updates have their own group, so a fix is one PR, apart from routine bumps.
+# - semver-*-days is not supported for github-actions, docker or docker-compose.
 version: 2
 updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+    # Tokio stays on its LTS line (docs/decisions/0001-rust-stream-runtime.md).
+    ignore:
+      - dependency-name: tokio
+        update-types: ["version-update:semver-minor"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
         update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
         update-types: [minor, patch]
-
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-    # Tokio stays on its LTS line (docs/decisions/0001-rust-stream-runtime.md).
-    ignore:
-      - dependency-name: tokio
-        update-types: [version-update:semver-minor]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

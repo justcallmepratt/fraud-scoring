@@ -55,10 +55,40 @@ cost, and the network is not homogeneous.
 - [ ] **Alerts on symptoms users feel** (errors, latency), not on every cause.
 - [ ] **No secrets or personal data in logs.**
 
+## Documentation
+
+- [ ] **The README matches what shipped:** quick start ends in output a reader can check,
+      the architecture diagram matches what is deployed, `make` commands and links work,
+      and any performance targets and results are current. A change is not done until it does.
+- [ ] **docs/architecture.md** describes the deployed system, not the planned one.
+
 ## Security
 
 - [ ] Secrets come from the platform. None are in the repo, the image or the logs.
 - [ ] The container runs as a non-root user.
 - [ ] Every input from outside is validated at the edge. Every call outward has an allowlist
       where the target comes from user input (SSRF).
-- [ ] Dependencies are updated on a schedule (Dependabot), and image and code scanning run in CI.
+- [ ] Dependencies are updated on a schedule (Dependabot, with a cooldown), and image and
+      code scanning run in CI.
+- [ ] Third-party actions are pinned to full commit SHAs, workflow tokens start with
+      `permissions: {}` or `contents: read`, and lockfiles are installed with
+      `--frozen-lockfile` or `npm ci`.
+- [ ] `SECURITY.md` says how to report a vulnerability privately, without an email address
+      or phone number.
+
+## Cost
+
+See the baseline wiki's Hosting cost page for the why and the platform details.
+
+- [ ] **Each deployable part builds and deploys only when its own files change**
+      (`ignoreCommand` per Vercel project, `watchPatterns` per Railway service, path
+      filters in CI), and bot branches don't get preview builds.
+- [ ] **Runtimes are sized to the service:** a fixed heap (`-Xmx`) or worker count, not a
+      percentage of a container limit that is really the plan's maximum.
+- [ ] **Retention really deletes:** short retention comes with a segment roll (Kafka), a TTL
+      or a scheduled purge, and someone has checked what is actually removed.
+- [ ] **Pages are static or cached** where they can be; nothing is dynamic by accident.
+- [ ] **Bots are stopped at the edge** (firewall, challenge, rate limit) before a function
+      or the database.
+- [ ] **Every platform has a spending limit,** and the team knows what happens when it is
+      reached (paused, offline, or billed anyway).
